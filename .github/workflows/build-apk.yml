@@ -15,24 +15,46 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
       - name: Extract BESTANI ZIP
         run: |
           unzip -o bestani.zip -d project
 
-      - name: Find Android project
+      - name: Create debug keystore and build APK
         run: |
-          find project -name gradlew -type f
-          find project -name settings.gradle.kts -type f
+          GRADLEW=$(find project -type f -name gradlew | head -n 1)
 
-      - name: Build Debug APK
-        run: |
-          cd project
+          if [ -z "$GRADLEW" ]; then
+            echo "File gradlew tidak ditemukan!"
+            exit 1
+          fi
+
+          PROJECT_DIR=$(dirname "$GRADLEW")
+
+          keytool -genkeypair -v \
+            -keystore "$PROJECT_DIR/debug.keystore" \
+            -storepass android \
+            -alias androiddebugkey \
+            -keypass android \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US" \
+            -noprompt
+
+          cd "$PROJECT_DIR"
           chmod +x gradlew
           ./gradlew :app:assembleDebug
+
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/BESTANI-debug.apk"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: BESTANI-APK
-          path: project/**/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
+          path: BESTANI-debug.apk
