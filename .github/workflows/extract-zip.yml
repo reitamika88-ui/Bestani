@@ -1,5 +1,5 @@
 
-name: Extract BESTANI ZIP
+name: Extract Bestani Project
 
 on:
   workflow_dispatch:
@@ -10,19 +10,24 @@ permissions:
 jobs:
   extract:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Extract bestani.zip
         run: |
+          if [ ! -f "bestani.zip" ]; then
+            echo "bestani.zip tidak ditemukan"
+            exit 1
+          fi
           mkdir -p extracted
           unzip -o bestani.zip -d extracted
 
-      - name: Commit extracted project
+      - name: Save extracted files
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add extracted/
-          git commit -m "Extract BESTANI project" || true
+          git commit -m "Extract Bestani project" || true
           git push
